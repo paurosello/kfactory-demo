@@ -16,7 +16,6 @@ limits:
 stages:
   - gate: spec-gate
   - author: author
-  - route: router
   - verify
-  - review: [functional, security, docs]
+  - review: [verifier, security, docs]
   - decide
