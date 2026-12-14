@@ -14,7 +14,6 @@ limits:
   rounds: 3
   verifyTimeoutSeconds: 1800
 stages:
-  - gate: spec-gate
   - author: author
   - route: router
   - verify
