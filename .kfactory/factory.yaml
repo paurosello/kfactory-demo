@@ -11,12 +11,12 @@ checks:
   required: [ci, security-scan]
   preview: argocd/preview
 limits:
-  rounds: 99
+  rounds: 3
   verifyTimeoutSeconds: 1800
 stages:
   - gate: spec-gate
   - author: author
   - route: router
   - verify
-  - review: [functional, security]
+  - review: [functional, security, docs]
   - decide
