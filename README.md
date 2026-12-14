@@ -43,7 +43,8 @@ The chart in `deploy/` needs `image.tag`; `host` adds an HTTPRoute on the Gatewa
 ## Trying the factory
 
 The spec gate asks for missing details or records acceptance criteria before the author
-starts. The functional, security and docs reviewers then check each passing head.
+starts. The verifier writes and runs its own tests of each passing head, and the security
+and docs reviewers check it.
 Follow the [live acceptance guide](docs/live-acceptance.md) in a disposable installation.
 The [sample dependency issue](docs/sample-issues.md) is historical. The repository already
 pins `markdown==3.8.1`.

@@ -25,7 +25,7 @@ Allow for one author and three concurrent reviewers per issue when sizing the wo
 
 Expect acceptance criteria and `kfactory:ready`, one draft PR from
 `kfactory/issue-<number>`, then `ci` and `security-scan` passing. Inspect the
-functional, security and docs reviews on that SHA. Verify one proof bundle,
+verifier, security and docs reviews on that SHA. Verify one proof bundle,
 `kfactory/gate` success, a ready PR and a human review request. A low route with
 no findings should report shadow mode and leave the PR open.
 
