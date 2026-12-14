@@ -40,8 +40,13 @@ The chart in `deploy/` needs `image.tag`; `host` adds an HTTPRoute on the Gatewa
 - `.github/workflows/release.yaml`, on pushes to `main`: publishes the image as `latest` and as
   `<YYYYMMDD>-<short sha>`.
 
-The pinned `markdown==3.8` has a published advisory (see `docs/sample-issues.md`), so
-`security-scan` fails on every pull request until that bump is merged. Run that issue first.
+## Trying the factory
+
+The spec gate asks for missing details or records acceptance criteria before the author
+starts. The functional, security and docs reviewers then check each passing head.
+Follow the [live acceptance guide](docs/live-acceptance.md) in a disposable installation.
+The [sample dependency issue](docs/sample-issues.md) is historical. The repository already
+pins `markdown==3.8.1`.
 
 ## Settings a person must configure on GitHub
 
