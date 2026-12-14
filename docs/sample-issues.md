@@ -1,9 +1,9 @@
 # Sample issues for a first demo
 
 Three issues to paste into the "Change" form (or into a blank issue: each block below is what
-the form produces). Open them in this order. The first one matters most: the pinned
-`markdown==3.8` has a published advisory, so `security-scan` fails on every pull request until
-the bump is merged.
+the form produces). Skip the first issue on the current branch. Its fix is already in
+`requirements.txt`. For a repeatable first run, start with the
+[live acceptance guide](live-acceptance.md).
 
 Apply the `kfactory` label yourself after opening each one.
 
