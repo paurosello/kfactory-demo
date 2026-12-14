@@ -98,3 +98,5 @@ Pinned versions are the latest on each project's releases page on 14 December 20
 
 Actions are pinned by exact version tag, not by commit sha. Tags can be moved by their owners;
 pinning by sha is the stricter option and was not done here.
+
+Changed by a person.
