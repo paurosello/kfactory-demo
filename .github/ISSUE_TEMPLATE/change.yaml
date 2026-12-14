@@ -1,0 +1,39 @@
+name: Change
+description: A change for the inventory service, written so it can be checked when done.
+# No labels here on purpose: the `kfactory` label starts automated work and is applied by a person.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be different afterwards, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: What must not change, limits on the approach, anything out of scope.
+    validations:
+      required: false
+  - type: textarea
+    id: done-means
+    attributes:
+      label: Done means
+      description: >-
+        Acceptance criteria, one per line. Optionally in the form
+        "WHEN <condition> THE SYSTEM SHALL <behaviour>".
+      placeholder: WHEN a client requests an unknown sku THE SYSTEM SHALL answer 404
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - bug fix
+        - feature
+        - dependency or CVE fix
+        - docs
+    validations:
+      required: true

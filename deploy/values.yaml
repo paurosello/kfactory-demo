@@ -1,0 +1,30 @@
+image:
+  # PLACEHOLDER: replace with this repository's package, ghcr.io/<owner>/<repo> in lowercase
+  # (what the CI workflow pushes). Previews set only image.tag, so this default is what they pull.
+  repository: ghcr.io/owner/repo
+  # Required. A commit sha: previews pass the pull request head sha.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Hostname the HTTPRoute serves. Empty: no route is rendered.
+host: ""
+
+# The Gateway the HTTPRoute attaches to. It must allow routes from this namespace.
+gateway:
+  name: preview
+  namespace: gateway-system
+  sectionName: ""
+
+# Name of an existing Secret with the key "api-key" that POST /items must present.
+# Empty: the service is read-only.
+apiKeySecret: ""
+
+replicas: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi

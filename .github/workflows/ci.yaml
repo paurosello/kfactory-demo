@@ -1,0 +1,131 @@
+# Required status checks come from the job names below: `ci` and `security-scan`.
+# GitHub names each check run after the job's `name:`; no job here uses a matrix, so no
+# suffix is added. `ci` is an aggregate job: a job skipped because a job it needs failed
+# reports success, so `ci` runs with always() and fails unless tests and image succeeded.
+#
+# Pull request runs check out the pull request HEAD commit (not the merge commit that
+# github.sha points to), so the image tag and the image content are the same commit.
+# The only write permission in this workflow is packages: write in the image job.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Unit tests
+        run: python -m unittest discover -v
+
+  image:
+    name: image
+    needs: tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Image name and tag
+        id: meta
+        uses: docker/metadata-action@v6.2.0
+        with:
+          # metadata-action lowercases the image name, as ghcr.io requires.
+          images: ghcr.io/${{ github.repository }}
+          # The full sha of the commit checked out above: the pull request head, or the pushed commit.
+          tags: |
+            type=raw,value=${{ github.event.pull_request.head.sha || github.sha }}
+          flavor: |
+            latest=false
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  ci:
+    name: ci
+    needs: [tests, image]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Tests passed and the image was pushed
+        env:
+          TESTS: ${{ needs.tests.result }}
+          IMAGE: ${{ needs.image.result }}
+        run: |
+          echo "tests=$TESTS image=$IMAGE"
+          test "$TESTS" = success && test "$IMAGE" = success
+
+  security-scan:
+    name: security-scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # TruffleHog scans the commits between base and head: it needs the history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Dependency scan (pip-audit, OSV database)
+        run: |
+          python -m pip install pip-audit==2.10.1
+          pip-audit --requirement requirements.txt --vulnerability-service osv
+
+      - name: Secret scan (TruffleHog)
+        uses: trufflesecurity/trufflehog@v3.100.1
+        with:
+          version: 3.100.1
+          extra_args: --results=verified,unknown
+
+      - name: Static analysis (Bandit)
+        run: |
+          python -m pip install bandit==1.9.4
+          bandit -r app
+
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.3
+      - name: Render the chart
+        run: |
+          mkdir -p rendered
+          helm template preview deploy/ --set image.tag=ci --set host=preview.example > rendered/manifests.yaml
+      - name: Kubernetes manifest check (kube-linter)
+        uses: stackrox/kube-linter-action@v1.0.7
+        with:
+          directory: rendered/manifests.yaml
+          version: v0.8.3

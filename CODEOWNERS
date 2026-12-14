@@ -1,0 +1,15 @@
+# A person must approve changes to these paths (branch protection: "Require review from Code
+# Owners"). Same list as protected_paths and sensitive_paths in .kfactory/policy.json.
+# Replace @paurosello with a real user or team before enabling the rule.
+
+/.github/                       @paurosello
+/Dockerfile                     @paurosello
+/.dockerignore                  @paurosello
+/deploy/templates/rbac*.yaml    @paurosello
+/.kfactory/                     @paurosello
+/CODEOWNERS                     @paurosello
+/app/auth/                      @paurosello
+
+# requirements.txt is deliberately not listed: a dependency bump that passes the security-patch
+# rule may merge without a person once that route is switched on. Any other dependency change
+# is classed sensitive by the policy and takes the human route there.

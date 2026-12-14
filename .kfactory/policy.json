@@ -1,0 +1,7 @@
+{
+  "protected_paths": [".github/**", "Dockerfile", ".dockerignore", "deploy/templates/rbac*.yaml", ".kfactory/**", "CODEOWNERS"],
+  "sensitive_paths": ["app/auth/**"],
+  "dependency_manifests": ["requirements.txt"],
+  "preview_paths": ["deploy/**"],
+  "low": {"max_files": 5, "max_lines": 80, "paths": ["docs/**", "**/*.md", "tests/**"], "bugfix_needs_test": true}
+}
