@@ -15,7 +15,7 @@ class ServerTest(unittest.TestCase):
     def setUp(self):
         inventory = Inventory([
             {"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 3, "notes": "**zinc**"},
-            {"sku": "NUT-M6", "name": "Hex nut", "quantity": 200, "notes": ""},
+            {"sku": "NUT-X1", "name": "Hex nut", "quantity": 200, "notes": ""},
             {"sku": "WASHER-M6", "name": "Washer", "quantity": 5, "notes": ""},
         ])
         self.server = make_server("127.0.0.1", 0, inventory, KEY)
@@ -48,7 +48,7 @@ class ServerTest(unittest.TestCase):
     def test_list(self):
         status, body = self.request("GET", "/items")
         self.assertEqual(status, 200)
-        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "NUT-M6", "WASHER-M6"])
+        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "NUT-X1", "WASHER-M6"])
 
     def test_get_renders_notes(self):
         status, body = self.request("GET", "/items/BOLT-M6")
@@ -93,7 +93,7 @@ class ServerTest(unittest.TestCase):
         status, body = self.request("GET", "/items?below=250")
         self.assertEqual(status, 200)
         # all 3 items have quantity < 250, should be sorted by sku
-        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "NUT-M6", "WASHER-M6"])
+        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "NUT-X1", "WASHER-M6"])
 
     def test_list_below_no_match(self):
         status, body = self.request("GET", "/items?below=1")
@@ -118,7 +118,7 @@ class ServerTest(unittest.TestCase):
     def test_list_without_below_returns_all(self):
         status, body = self.request("GET", "/items")
         self.assertEqual(status, 200)
-        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "NUT-M6", "WASHER-M6"])
+        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "NUT-X1", "WASHER-M6"])
 
 
 if __name__ == "__main__":
