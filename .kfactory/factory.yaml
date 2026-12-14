@@ -11,7 +11,7 @@ checks:
   required: [ci, security-scan]
   preview: argocd/preview
 limits:
-  rounds: 3
+  rounds: 99
   verifyTimeoutSeconds: 1800
 stages:
   - gate: spec-gate
