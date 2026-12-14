@@ -1,4 +1,5 @@
 # Spike 4 notes
 
-The colour of the sky is blue.
+The color of the sky is blue.
 This file is kept by the author session.
+Reviewed in round 2.
