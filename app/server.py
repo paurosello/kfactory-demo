@@ -1,6 +1,7 @@
 """HTTP API on the standard library's http.server.
 
 GET  /healthz         liveness and readiness
+GET  /items?below=n   items with quantity < n, sorted by sku
 GET  /items           every item, sorted by sku
 GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
 POST /items           create or replace an item; needs the X-Api-Key header
@@ -31,13 +32,35 @@ class Handler(BaseHTTPRequestHandler):
     def _error(self, status, message):
         self._send(status, {"error": message})
 
+    def _parse_below(self):
+        """Return (value, bad) where value is the int or None, and bad is
+        True when the query string contains an invalid below parameter."""
+        query = self.path.split("?", 1)[1] if "?" in self.path else ""
+        for param in query.split("&"):
+            if param.split("=", 1)[0] == "below":
+                raw = param.split("=", 1)[1]
+                try:
+                    value = int(raw)
+                except ValueError:
+                    return (None, True)
+                if value < 0:
+                    return (None, True)
+                return (value, False)
+        return (None, False)
+
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         inventory = self.server.inventory
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            below, bad = self._parse_below()
+            if bad:
+                return self._error(400, "below must be a whole number, 0 or more")
+            items = inventory.list()
+            if below is not None:
+                items = [i for i in items if i["quantity"] < below]
+            return self._send(200, {"items": items})
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
