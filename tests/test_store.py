@@ -25,6 +25,8 @@ class ValidateTest(unittest.TestCase):
             dict(GOOD, quantity=-1),
             dict(GOOD, quantity=1.5),
             dict(GOOD, quantity="3"),
+            dict(GOOD, quantity=True),
+            dict(GOOD, quantity=False),
             dict(GOOD, notes=None),
             dict(GOOD, notes="n" * 2001),
         ]

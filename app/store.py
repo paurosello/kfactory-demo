@@ -29,7 +29,7 @@ def validate(data):
         raise ValidationError("name must be a non-empty string of at most %d characters" % MAX_NAME)
 
     quantity = data.get("quantity")
-    if not isinstance(quantity, int) or quantity < 0:
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 0:
         raise ValidationError("quantity must be a whole number, 0 or more")
 
     notes = data.get("notes", "")

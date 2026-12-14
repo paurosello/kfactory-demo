@@ -68,6 +68,14 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": 1}, key="wrong")[0], 403)
         self.assertIsNone(self.server.inventory.get("A1"))
 
+    def test_post_rejects_boolean_quantity(self):
+        status, body = self.post({"sku": "A1", "name": "a", "quantity": True})
+        self.assertEqual(status, 400)
+        self.assertIsNone(self.server.inventory.get("A1"))
+        status, body = self.post({"sku": "A2", "name": "b", "quantity": False})
+        self.assertEqual(status, 400)
+        self.assertIsNone(self.server.inventory.get("A2"))
+
     def test_post_rejects_bad_input(self):
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": -1})[0], 400)
         headers = {"X-Api-Key": KEY}
