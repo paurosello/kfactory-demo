@@ -46,6 +46,47 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6"])
 
+    def test_list_empty(self):
+        inventory = Inventory([])
+        server = make_server("127.0.0.1", 0, inventory, KEY)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+            conn.request("GET", "/items")
+            resp = conn.getresponse()
+            self.assertEqual(resp.status, 200)
+            body = json.loads(resp.read())
+            self.assertEqual(body["items"], [])
+            self.assertEqual(body["count"], 0)
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+    def test_list_with_two_items(self):
+        inventory = Inventory([
+            {"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 3, "notes": ""},
+            {"sku": "WASHER-M6", "name": "Washer", "quantity": 10, "notes": ""},
+        ])
+        server = make_server("127.0.0.1", 0, inventory, KEY)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+            conn.request("GET", "/items")
+            resp = conn.getresponse()
+            self.assertEqual(resp.status, 200)
+            body = json.loads(resp.read())
+            self.assertEqual(body["count"], 2)
+            self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "WASHER-M6"])
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
     def test_get_renders_notes(self):
         status, body = self.request("GET", "/items/BOLT-M6")
         self.assertEqual(status, 200)

@@ -37,7 +37,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            items = inventory.list()
+            return self._send(200, {"items": items, "count": len(items)})
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
