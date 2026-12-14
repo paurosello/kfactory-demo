@@ -115,6 +115,9 @@ class ServerTest(unittest.TestCase):
     def test_list_below_float(self):
         self.assertEqual(self.request("GET", "/items?below=3.5")[0], 400)
 
+    def test_list_below_no_value(self):
+        self.assertEqual(self.request("GET", "/items?below")[0], 400)
+
     def test_list_without_below_returns_all(self):
         status, body = self.request("GET", "/items")
         self.assertEqual(status, 200)

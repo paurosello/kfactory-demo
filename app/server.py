@@ -37,8 +37,11 @@ class Handler(BaseHTTPRequestHandler):
         True when the query string contains an invalid below parameter."""
         query = self.path.split("?", 1)[1] if "?" in self.path else ""
         for param in query.split("&"):
-            if param.split("=", 1)[0] == "below":
-                raw = param.split("=", 1)[1]
+            parts = param.split("=", 1)
+            if parts[0] == "below":
+                if len(parts) < 2:
+                    return (None, True)
+                raw = parts[1]
                 try:
                     value = int(raw)
                 except ValueError:
