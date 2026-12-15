@@ -63,6 +63,14 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((status, body["quantity"]), (200, 6))
         self.assertEqual(self.request("GET", "/items/NUT-M6")[1]["quantity"], 6)
 
+    def test_post_accepts_quantity_zero(self):
+        status, body = self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": 0})
+        self.assertEqual((status, body["quantity"]), (201, 0))
+        self.assertEqual(self.request("GET", "/items/NUT-M6")[1]["quantity"], 0)
+        status, body = self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": 0})
+        self.assertEqual((status, body["quantity"]), (200, 0))
+        self.assertEqual(self.request("GET", "/items/NUT-M6")[1]["quantity"], 0)
+
     def test_post_needs_key(self):
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": 1}, key=None)[0], 403)
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": 1}, key="wrong")[0], 403)
@@ -74,6 +82,17 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/items", "{not json", headers)[0], 400)
         self.assertEqual(self.request("POST", "/items", "x" * (MAX_BODY + 1), headers)[0], 413)
         self.assertEqual(self.request("POST", "/other", "{}", headers)[0], 404)
+
+    def test_post_rejects_boolean_quantity(self):
+        for quantity in (True, False):
+            with self.subTest(quantity=quantity):
+                status, body = self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": quantity})
+                self.assertEqual(status, 400)
+                self.assertIsInstance(body.get("error"), str)
+                self.assertTrue(body["error"])
+                self.assertEqual(self.request("GET", "/items/NUT-M6")[0], 404)
+                listed = [i["sku"] for i in self.request("GET", "/items")[1]["items"]]
+                self.assertNotIn("NUT-M6", listed)
 
 
 if __name__ == "__main__":

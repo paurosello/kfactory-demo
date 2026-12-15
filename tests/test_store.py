@@ -33,6 +33,14 @@ class ValidateTest(unittest.TestCase):
                 with self.assertRaises(ValidationError):
                     validate(case)
 
+    def test_rejects_boolean_quantity(self):
+        # bool is a subclass of int in Python, so quantity true/false must be refused explicitly.
+        for quantity in (True, False):
+            with self.subTest(quantity=quantity):
+                with self.assertRaises(ValidationError) as ctx:
+                    validate(dict(GOOD, quantity=quantity))
+                self.assertEqual(str(ctx.exception), "quantity must be a whole number, 0 or more")
+
 
 class InventoryTest(unittest.TestCase):
     def test_put_get_list(self):
