@@ -19,3 +19,7 @@ stages:
   - verify
   - review: [verifier, security, docs]
   - decide
+# The image the agents run in: the kagent runtime with Python 3, so the verifier can run the tests.
+tooling:
+  images:
+    kagent: localhost:5000/kfactory-lab/tools-kagent@sha256:a539d4a72f816fbaaf9ff453849466688d76ec7c0ec484fc091fca7fc7cff172
