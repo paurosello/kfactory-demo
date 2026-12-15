@@ -68,6 +68,23 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": 1}, key="wrong")[0], 403)
         self.assertIsNone(self.server.inventory.get("A1"))
 
+    def test_post_rejects_sku_ending_in_hyphen(self):
+        status, body = self.post({"sku": "ABC-", "name": "Trailing hyphen", "quantity": 1})
+        self.assertEqual(status, 400)
+        self.assertEqual(list(body), ["error"])
+        self.assertIsInstance(body["error"], str)
+        self.assertTrue(body["error"])
+        self.assertNotIn("ABC-", [i["sku"] for i in self.request("GET", "/items")[1]["items"]])
+        self.assertEqual(self.request("GET", "/items/ABC-")[0], 404)
+
+    def test_post_accepts_short_and_middle_hyphen_skus(self):
+        for sku in ["A-1", "A"]:
+            with self.subTest(sku=sku):
+                status, body = self.post({"sku": sku, "name": "ok", "quantity": 2})
+                self.assertEqual(status, 201)
+                self.assertEqual(body["sku"], sku)
+                self.assertEqual(self.request("GET", "/items/" + sku)[0], 200)
+
     def test_post_rejects_bad_input(self):
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": -1})[0], 400)
         headers = {"X-Api-Key": KEY}

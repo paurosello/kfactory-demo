@@ -9,6 +9,12 @@ class ValidateTest(unittest.TestCase):
     def test_good_item(self):
         self.assertEqual(validate(GOOD), GOOD)
 
+    def test_accepts_sku_edge_cases(self):
+        for sku in ["A", "A1", "A-1", "BOLT-M6", "A" + "-" * 30 + "B"]:
+            with self.subTest(sku=sku):
+                item = validate(dict(GOOD, sku=sku))
+                self.assertEqual(item["sku"], sku)
+
     def test_notes_default_empty_and_name_trimmed(self):
         item = validate({"sku": "A1", "name": "  Washer ", "quantity": 0})
         self.assertEqual(item, {"sku": "A1", "name": "Washer", "quantity": 0, "notes": ""})
@@ -18,8 +24,16 @@ class ValidateTest(unittest.TestCase):
             [],
             dict(GOOD, colour="red"),
             dict(GOOD, sku="bolt"),
+            dict(GOOD, sku=""),
             dict(GOOD, sku="-A"),
+            # a sku must not end with '-'
+            dict(GOOD, sku="ABC-"),
+            dict(GOOD, sku="A-"),
+            dict(GOOD, sku="-A-"),
+            dict(GOOD, sku="A" * 31 + "-"),
             dict(GOOD, sku="A" * 33),
+            dict(GOOD, sku="AB_"),
+            dict(GOOD, sku="A1!"),
             dict(GOOD, name=" "),
             dict(GOOD, name="n" * 101),
             dict(GOOD, quantity=-1),

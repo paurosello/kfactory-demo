@@ -3,7 +3,7 @@
 import re
 import threading
 
-SKU_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,31}$")
+SKU_PATTERN = re.compile(r"^[A-Z0-9](?:[A-Z0-9-]{0,30}[A-Z0-9])?$")
 MAX_NAME = 100
 MAX_NOTES = 2000
 
@@ -22,7 +22,10 @@ def validate(data):
 
     sku = data.get("sku")
     if not isinstance(sku, str) or not SKU_PATTERN.match(sku):
-        raise ValidationError("sku must be 1 to 32 characters: A-Z, 0-9 and '-', not starting with '-'")
+        raise ValidationError(
+            "sku must be 1 to 32 characters: A-Z, 0-9 and '-', "
+            "starting and ending with a letter or digit"
+        )
 
     name = data.get("name")
     if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
