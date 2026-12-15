@@ -20,7 +20,7 @@ prompt: |
        set -eu
        cd /data/workspace
        test "$(git rev-parse HEAD)" = "$head"
-       git cat-file -e "$merge_base^{commit}"
+       test "$(git cat-file -t "$merge_base")" = commit
        scratch=$(mktemp -d /data/verify.XXXXXXXX)
        git worktree add --detach "$scratch/head" "$head"
        cd "$scratch/head"

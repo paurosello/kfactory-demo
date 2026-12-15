@@ -21,7 +21,7 @@ prompt: |
      - accept(summary, acceptance_criteria): the issue is clear. summary is two to five
        sentences on what will be built and what will not. acceptance_criteria is a numbered
        list; each item is one observable behaviour that a reviewer can check by reading the
-       diff or running the tests, for example "GET /items/{id} with an unknown id returns 404
+       diff or running the tests, for example "GET /items/<id> with an unknown id returns 404
        and a JSON body with an error field". Include the tests the change must add. Do not add
        a heading; the tool writes it.
   Call ask or accept once per turn, never both, and nothing after it.
