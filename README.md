@@ -72,9 +72,11 @@ Also create the labels `kfactory`, `kfactory:needs-info`, `kfactory:ready`,
 
 ## What has been checked
 
-Unit tests run locally (19 tests). `helm lint` and `helm template` run locally. Bandit 1.9.4 and
-pip-audit 2.10.1 were run locally against this tree. The workflows, the image build, kube-linter
-and TruffleHog have not run: they run for the first time when this repository is on GitHub.
+Unit tests: 19 in `tests/` (`python -m unittest discover -v`); the two added with the
+boolean-quantity validation fix were reviewed but not run locally. `helm lint` and
+`helm template` run locally. Bandit 1.9.4 and pip-audit 2.10.1 were run locally against this
+tree. The workflows, the image build, kube-linter and TruffleHog have not run: they run for
+the first time when this repository is on GitHub.
 
 Not verified until then:
 
