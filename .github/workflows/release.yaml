@@ -11,7 +11,7 @@ permissions: {}
 jobs:
   release:
     name: release
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, kfactory]
     permissions:
       contents: read
       packages: write
