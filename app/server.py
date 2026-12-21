@@ -28,7 +28,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         if etag:
-            self.send_header("ETag", '"%s"' % hashlib.md5(body).hexdigest())
+            self.send_header("ETag", '"%s"' % hashlib.md5(body, usedforsecurity=False).hexdigest())
         self.end_headers()
         self.wfile.write(body)
 
