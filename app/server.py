@@ -1,13 +1,14 @@
 """HTTP API on the standard library's http.server.
 
 GET  /healthz         liveness and readiness
-GET  /items           every item, sorted by sku
+GET  /items           every item, sorted by sku; ?prefix= keeps skus starting with it
 GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
 POST /items           create or replace an item; needs the X-Api-Key header
 """
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 from app.auth import write_allowed
 from app.render import notes_html
@@ -32,12 +33,16 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, {"error": message})
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
         inventory = self.server.inventory
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            items = inventory.list()
+            prefix = parse_qs(query).get("prefix", [""])[0]
+            if prefix:
+                items = [item for item in items if item["sku"].startswith(prefix)]
+            return self._send(200, {"items": items})
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:

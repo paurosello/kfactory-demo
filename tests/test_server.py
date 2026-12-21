@@ -46,6 +46,29 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6"])
 
+    def add_items(self, *skus):
+        for sku in skus:
+            self.server.inventory.put({"sku": sku, "name": "part", "quantity": 1})
+
+    def test_list_prefix_filters_sorted(self):
+        self.add_items("BOLT-M8", "NUT-M6", "BOLT-M10")
+        status, body = self.request("GET", "/items?prefix=BOLT-")
+        self.assertEqual(status, 200)
+        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M10", "BOLT-M6", "BOLT-M8"])
+
+    def test_list_without_prefix_returns_all(self):
+        self.add_items("NUT-M6", "BOLT-M8")
+        status, body = self.request("GET", "/items")
+        self.assertEqual(status, 200)
+        self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6", "BOLT-M8", "NUT-M6"])
+        self.assertEqual(self.request("GET", "/items?prefix="), (status, body))
+
+    def test_list_prefix_no_match(self):
+        self.assertEqual(self.request("GET", "/items?prefix=ZZZ"), (200, {"items": []}))
+
+    def test_list_prefix_is_case_sensitive(self):
+        self.assertEqual(self.request("GET", "/items?prefix=bolt-"), (200, {"items": []}))
+
     def test_get_renders_notes(self):
         status, body = self.request("GET", "/items/BOLT-M6")
         self.assertEqual(status, 200)
