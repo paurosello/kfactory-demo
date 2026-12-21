@@ -2,10 +2,12 @@
 
 GET  /healthz         liveness and readiness
 GET  /items           every item, sorted by sku
-GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
+GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html; a 200
+                      answer carries an ETag: the quoted hex MD5 of the body bytes
 POST /items           create or replace an item; needs the X-Api-Key header
 """
 
+import hashlib
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -20,11 +22,13 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "inventory"
     sys_version = ""
 
-    def _send(self, status, payload):
+    def _send(self, status, payload, etag=False):
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        if etag:
+            self.send_header("ETag", '"%s"' % hashlib.md5(body).hexdigest())
         self.end_headers()
         self.wfile.write(body)
 
@@ -43,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
             if item is None:
                 return self._error(404, "no such item")
             item["notes_html"] = notes_html(item["notes"])
-            return self._send(200, item)
+            return self._send(200, item, etag=True)
         return self._error(404, "not found")
 
     def do_POST(self):

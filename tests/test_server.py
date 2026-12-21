@@ -1,5 +1,6 @@
 """Runs the real server on 127.0.0.1 with an ephemeral port; no other network."""
 
+import hashlib
 import http.client
 import json
 import threading
@@ -29,6 +30,15 @@ class ServerTest(unittest.TestCase):
             conn.request(method, path, body=body, headers=headers or {})
             resp = conn.getresponse()
             return resp.status, json.loads(resp.read())
+        finally:
+            conn.close()
+
+    def raw(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            resp = conn.getresponse()
+            return resp.status, resp.getheader("ETag"), resp.read()
         finally:
             conn.close()
 
@@ -74,6 +84,39 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/items", "{not json", headers)[0], 400)
         self.assertEqual(self.request("POST", "/items", "x" * (MAX_BODY + 1), headers)[0], 413)
         self.assertEqual(self.request("POST", "/other", "{}", headers)[0], 404)
+
+    def test_get_etag_is_md5_of_body(self):
+        status, etag, body = self.raw("GET", "/items/BOLT-M6")
+        self.assertEqual(status, 200)
+        self.assertEqual(etag, '"%s"' % hashlib.md5(body).hexdigest())
+
+    def test_get_etag_stable_for_unchanged_item(self):
+        self.assertEqual(self.raw("GET", "/items/BOLT-M6")[1], self.raw("GET", "/items/BOLT-M6")[1])
+
+    def test_get_etag_changes_with_notes(self):
+        before = self.raw("GET", "/items/BOLT-M6")[1]
+        status, _ = self.post({"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 3, "notes": "*steel*"})
+        self.assertEqual(status, 200)
+        status, after, body = self.raw("GET", "/items/BOLT-M6")
+        self.assertEqual(status, 200)
+        self.assertNotEqual(before, after)
+        self.assertEqual(after, '"%s"' % hashlib.md5(body).hexdigest())
+
+    def test_get_missing_has_no_etag(self):
+        status, etag, body = self.raw("GET", "/items/NOPE")
+        self.assertEqual(status, 404)
+        self.assertIsNone(etag)
+        self.assertEqual(json.loads(body), {"error": "no such item"})
+
+    def test_no_etag_elsewhere(self):
+        self.assertIsNone(self.raw("GET", "/items")[1])
+        self.assertIsNone(self.raw("GET", "/healthz")[1])
+        headers = {"Content-Type": "application/json", "X-Api-Key": KEY}
+        payload = {"sku": "NUT-M6", "name": "Hex nut", "quantity": 5}
+        status, etag, _ = self.raw("POST", "/items", json.dumps(payload), headers)
+        self.assertEqual((status, etag), (201, None))
+        status, etag, _ = self.raw("POST", "/items", json.dumps(payload), headers)
+        self.assertEqual((status, etag), (200, None))
 
 
 if __name__ == "__main__":
