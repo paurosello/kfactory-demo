@@ -65,8 +65,19 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(body, {"items": self.server.inventory.list()})
         self.assertEqual([i["sku"] for i in body["items"]], ["A-301", "BOLT-M6"])
 
+    def test_list_max_quantity_accepts_large_and_zero_padded_values(self):
+        self.assertEqual(self.post({"sku": "BIG", "name": "big", "quantity": 10 ** 20})[0], 201)
+        for value, skus in (
+            ("000000000000000000000003", ["BOLT-M6"]),
+            ("100000000000000000000", ["BIG", "BOLT-M6"]),
+            ("9" * 5000, ["BIG", "BOLT-M6"]),
+            ("0" * 5000 + "3", ["BOLT-M6"]),
+        ):
+            status, body = self.request("GET", "/items?max_quantity=" + value)
+            self.assertEqual((status, [i["sku"] for i in body["items"]]), (200, skus), value[:30])
+
     def test_list_rejects_bad_max_quantity(self):
-        for value in ("abc", "-1", "", "1.5", "+3", "9" * 5000):
+        for value in ("abc", "-1", "", "1.5", "+3"):
             status, body = self.request("GET", "/items?max_quantity=" + value)
             self.assertEqual(status, 400, value)
             self.assertIn("error", body)
