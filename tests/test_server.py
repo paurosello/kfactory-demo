@@ -66,7 +66,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual([i["sku"] for i in body["items"]], ["A-301", "BOLT-M6"])
 
     def test_list_rejects_bad_max_quantity(self):
-        for value in ("abc", "-1", "", "1.5", "+3"):
+        for value in ("abc", "-1", "", "1.5", "+3", "9" * 5000):
             status, body = self.request("GET", "/items?max_quantity=" + value)
             self.assertEqual(status, 400, value)
             self.assertIn("error", body)

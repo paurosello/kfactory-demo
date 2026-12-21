@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
             values = parse_qs(query, keep_blank_values=True).get("max_quantity")
             if values is not None:
                 value = values[0]
-                if not value or not all(c in "0123456789" for c in value):
+                if not value or len(value) > 18 or not all(c in "0123456789" for c in value):
                     return self._error(400, "max_quantity must be a non-negative integer")
                 limit = int(value)
                 items = [item for item in items if item["quantity"] <= limit]
