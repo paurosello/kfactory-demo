@@ -7,7 +7,7 @@ each item's notes to HTML).
 | Method and path | What it does |
 |---|---|
 | `GET /healthz` | `{"status": "ok"}` |
-| `GET /items` | every item, sorted by sku |
+| `GET /items` | every item, sorted by sku; `?max_quantity=N` keeps only items with quantity at most `N` (a non-negative integer, else 400) |
 | `GET /items/<sku>` | one item, with `notes_html` rendered from its Markdown `notes` |
 | `POST /items` | create (201) or replace (200) an item; needs the `X-Api-Key` header |
 

@@ -46,6 +46,31 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6"])
 
+    def test_list_max_quantity_filters_with_boundary(self):
+        for sku, quantity in (("A-300", 300), ("B-301", 301), ("C-0", 0)):
+            self.assertEqual(self.post({"sku": sku, "name": sku, "quantity": quantity})[0], 201)
+        status, body = self.request("GET", "/items?max_quantity=300")
+        self.assertEqual(status, 200)
+        self.assertEqual([i["sku"] for i in body["items"]], ["A-300", "BOLT-M6", "C-0"])
+        self.assertEqual(set(body), {"items"})
+        status, body = self.request("GET", "/items?max_quantity=0")
+        self.assertEqual((status, [i["sku"] for i in body["items"]]), (200, ["C-0"]))
+        status, body = self.request("GET", "/items?max_quantity=2")
+        self.assertEqual((status, [i["sku"] for i in body["items"]]), (200, ["C-0"]))
+
+    def test_list_without_max_quantity_returns_all(self):
+        self.assertEqual(self.post({"sku": "A-301", "name": "a", "quantity": 301})[0], 201)
+        status, body = self.request("GET", "/items")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"items": self.server.inventory.list()})
+        self.assertEqual([i["sku"] for i in body["items"]], ["A-301", "BOLT-M6"])
+
+    def test_list_rejects_bad_max_quantity(self):
+        for value in ("abc", "-1", "", "1.5", "+3"):
+            status, body = self.request("GET", "/items?max_quantity=" + value)
+            self.assertEqual(status, 400, value)
+            self.assertIn("error", body)
+
     def test_get_renders_notes(self):
         status, body = self.request("GET", "/items/BOLT-M6")
         self.assertEqual(status, 200)

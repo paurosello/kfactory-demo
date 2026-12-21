@@ -1,13 +1,15 @@
 """HTTP API on the standard library's http.server.
 
 GET  /healthz         liveness and readiness
-GET  /items           every item, sorted by sku
+GET  /items           every item, sorted by sku; ?max_quantity=N keeps only items
+                      whose quantity is at most N (a non-negative integer)
 GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
 POST /items           create or replace an item; needs the X-Api-Key header
 """
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 from app.auth import write_allowed
 from app.render import notes_html
@@ -32,12 +34,20 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, {"error": message})
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
         inventory = self.server.inventory
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            items = inventory.list()
+            values = parse_qs(query, keep_blank_values=True).get("max_quantity")
+            if values is not None:
+                value = values[0]
+                if not value or not all(c in "0123456789" for c in value):
+                    return self._error(400, "max_quantity must be a non-negative integer")
+                limit = int(value)
+                items = [item for item in items if item["quantity"] <= limit]
+            return self._send(200, {"items": items})
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
