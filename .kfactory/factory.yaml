@@ -1,25 +1,30 @@
-# What the factory does in this repository: labels, checks, limits and stages.
-# Read from the default branch only. Each role named in stages has a file in roles/.
+# The starter definition: kfactory init copies these files into a repository once, and from then
+# on the repository owns them. kfactory never changes them; edit them to fit the repository.
 version: 1
 labels:
   trigger: kfactory
   needsInfo: kfactory:needs-info
   ready: kfactory:ready
   needsHuman: kfactory:needs-human
+  # The preview cluster's Argo CD ApplicationSet filters pull requests on this label.
   preview: preview
 checks:
-  required: [ci, security-scan]
+  required: ["security-scan","tests"]
+  # The commit status the preview cluster's Argo CD notifications set.
   preview: argocd/preview
 limits:
   rounds: 3
-  verifyTimeoutSeconds: 1800
+  checksTimeoutSeconds: 1800
+  replyWaitSeconds: 60
 stages:
   - gate: spec-gate
   - author: author
-  - verify
-  - review: [verifier, security, docs]
+  - route: router
+  - checks
+  - review: [acceptance-tester, security]
   - decide
-# The image the agents run in: the kagent runtime with Python 3, so the verifier can run the tests.
+# The image the agents run in: the claude runtime with Python 3, pytest and markdown 3.8.1, so the
+# acceptance tester can run the unit tests (the lab registry of the v0.7.0 acceptance run).
 tooling:
   images:
-    kagent: localhost:5000/kfactory-lab/tools-kagent@sha256:a539d4a72f816fbaaf9ff453849466688d76ec7c0ec484fc091fca7fc7cff172
+    claude: localhost:5000/kfactory-v070/tools-python@sha256:ae15b58dc22c430552fb49afb54f82a3ccb3d0eda4bb9b37dd3dde2b6b03a605

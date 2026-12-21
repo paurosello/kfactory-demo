@@ -1,24 +1,11 @@
-# The route policy. Every key may be left out; the factory's default then applies.
-# Differs from the default: no Makefile here, and .dockerignore is protected.
+# The route policy. Every key may be left out; the values below are the defaults.
 # Globs are anchored at the repository root: "dir/**" is everything below dir, "**/" any depth.
 
-# Any change here makes the class sensitive. .kfactory/** is protected even when left out.
-# CODEOWNERS lists the same paths and the sensitive ones, as a second lock.
-protected_paths:
-  - ".github/**"
-  - Dockerfile
-  - .dockerignore              # changes what the image build sees
-  - "deploy/templates/rbac*.yaml"
-  - ".kfactory/**"
-  - CODEOWNERS
-
-# Also sensitive: code a person must review.
-sensitive_paths:
-  - "app/auth/**"
-
-# Changed alone: a security patch candidate. Changed with anything else: sensitive.
-dependency_manifests:
-  - requirements.txt
+# Optional unconditional review rules. .kfactory/** stays protected.
+protected_paths: []
+sensitive_paths: []
+# Optional manifest rules for repositories that want a fixed floor.
+dependency_manifests: []
 
 # A change here always gets a preview deployment.
 preview_paths:
@@ -28,5 +15,7 @@ preview_paths:
 low:
   max_files: 5
   max_lines: 80                # additions plus deletions
-  paths: ["docs/**", "**/*.md", "tests/**"]
-  bugfix_needs_test: true      # outside low.paths, the diff must also touch tests/**
+  paths: ["docs/**", "**/*.md", "tests/**"] # used without a router
+  bugfix_needs_test: true      # router checks bug fixes for relevant tests
+  # Without a router, match tests by path. Go keeps them beside the code: ["**/*_test.go", "tests/**"].
+  # test_paths: ["tests/**"]
