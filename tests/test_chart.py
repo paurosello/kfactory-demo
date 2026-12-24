@@ -39,6 +39,9 @@ class PodDisruptionBudgetTemplateTest(unittest.TestCase):
         self.assertIn("  maxUnavailable: 1\n", self.text)
         self.assertNotIn("minAvailable", self.text)
 
+    def test_unhealthy_pods_can_always_be_evicted(self):
+        self.assertIn("  unhealthyPodEvictionPolicy: AlwaysAllow\n", self.text)
+
 
 @unittest.skipUnless(HELM and yaml, "helm or PyYAML is not installed")
 class PodDisruptionBudgetRenderTest(unittest.TestCase):
@@ -66,6 +69,7 @@ class PodDisruptionBudgetRenderTest(unittest.TestCase):
         )
         self.assertEqual(pdb["spec"]["maxUnavailable"], 1)
         self.assertNotIn("minAvailable", pdb["spec"])
+        self.assertEqual(pdb["spec"]["unhealthyPodEvictionPolicy"], "AlwaysAllow")
 
     def test_default_values(self):
         self.check()
