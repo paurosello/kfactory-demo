@@ -2,7 +2,7 @@
 # Globs are anchored at the repository root: "dir/**" is everything below dir, "**/" any depth.
 
 # Optional unconditional review rules. .kfactory/** stays protected.
-protected_paths: []
+protected_paths: [CODEOWNERS]
 sensitive_paths: []
 # Optional manifest rules for repositories that want a fixed floor.
 dependency_manifests: []

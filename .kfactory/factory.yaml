@@ -12,6 +12,8 @@ limits:
   rounds: 3
   checksTimeoutSeconds: 1800
   replyWaitSeconds: 60
+# Only the label of a user named in CODEOWNERS starts the factory. Needs kfactory 0.10.0 or later.
+startApproval: codeowners
 stages:
   - gate: spec-gate
   - author: author
