@@ -1,8 +1,8 @@
 """HTTP API on the standard library's http.server.
 
 GET  /healthz         liveness and readiness
-GET  /items           every item, sorted by sku
-GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
+GET  /items           every item, sorted by sku, each with low_stock
+GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html, and low_stock
 POST /items           create or replace an item; needs the X-Api-Key header
 """
 
@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from app.auth import write_allowed
 from app.render import notes_html
-from app.store import ValidationError
+from app.store import ValidationError, is_low_stock
 
 MAX_BODY = 64 * 1024
 
@@ -37,12 +37,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            items = inventory.list()
+            for item in items:
+                item["low_stock"] = is_low_stock(item["quantity"])
+            return self._send(200, {"items": items})
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
                 return self._error(404, "no such item")
             item["notes_html"] = notes_html(item["notes"])
+            item["low_stock"] = is_low_stock(item["quantity"])
             return self._send(200, item)
         return self._error(404, "not found")
 
