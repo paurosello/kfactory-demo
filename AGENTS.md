@@ -17,7 +17,7 @@ Tests use `unittest` only and need no network beyond 127.0.0.1.
 - `app/server.py`: HTTP routes on `http.server`; `app/__main__.py` starts it
 - `tests/`: one `test_<module>.py` per module
 - `deploy/`: the Helm chart; `Dockerfile`: the image
-- `.kfactory/policy.json`: which paths are protected or sensitive
+- `.kfactory/policy.yaml`: which paths are protected or sensitive
 
 ## Rules
 
