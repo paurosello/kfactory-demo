@@ -19,8 +19,10 @@ stages:
   - checks
   - review: [acceptance-tester, security]
   - decide
-# The image the agents run in: the claude runtime with Python 3, pytest and markdown 3.8.1, so the
-# acceptance tester can run the unit tests (the lab registry of the v0.7.0 acceptance run).
+# The images the agents run in: kagent's runtime images (0.0.0-alpha.g0295692721c1) with Python 3,
+# pytest and markdown 3.8.1, so the acceptance tester can run the unit tests. One per runtime: a
+# step uses the one its Harness runs. Rebuild them when the install upgrades kagent.
 tooling:
   images:
-    claude: localhost:5000/kfactory-v070/tools-python@sha256:ae15b58dc22c430552fb49afb54f82a3ccb3d0eda4bb9b37dd3dde2b6b03a605
+    claude: localhost:5000/kfactory-lab/tools-python-claude@sha256:0a4ceb16a5a5eabcb9ec55235e8ed32d335054f87704b45a2a174997cc853bd3
+    kagent: localhost:5000/kfactory-lab/tools-python-kagent@sha256:7a0953d9634beea6b5bab9ffd5c7777fdf1452f0a5a50b819b88f6a1601ccc26
