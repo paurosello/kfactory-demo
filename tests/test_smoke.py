@@ -7,7 +7,9 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
+import app.__main__ as app_main
 from app import smoke
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,6 +102,51 @@ class SmokeTest(unittest.TestCase):
         with self.assertRaises(smoke.SmokeFailure) as ctx:
             smoke.check(port)
         self.assertIn("GET /healthz failed", str(ctx.exception))
+
+    def test_real_service_listens_on_loopback_only(self):
+        if not os.path.exists("/proc/net/tcp"):
+            self.skipTest("needs /proc/net/tcp to read the listening address")
+        listeners = []
+        real_check = smoke.check
+
+        def check_and_record(port):
+            listeners.extend(tcp_listeners(port))
+            real_check(port)
+
+        with mock.patch.object(smoke, "check", check_and_record):
+            code, output = self.run_smoke()
+        self.assertEqual(code, 0, output)
+        self.assertEqual(listeners, ["0100007F"])
+
+
+def tcp_listeners(port):
+    """Local IPv4 addresses (hex, as in /proc/net/tcp) listening on port."""
+    found = []
+    with open("/proc/net/tcp") as f:
+        next(f)
+        for line in f:
+            fields = line.split()
+            address, local_port = fields[1].split(":")
+            if int(local_port, 16) == port and fields[3] == "0A":
+                found.append(address)
+    return found
+
+
+class BindAddressTest(unittest.TestCase):
+    """python -m app keeps listening on every interface unless BIND_ADDRESS is set."""
+
+    def bound_host(self, env):
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(app_main, "make_server") as make_server, \
+                mock.patch("builtins.print"):
+            app_main.main()
+        return make_server.call_args[0][0]
+
+    def test_default_is_every_interface(self):
+        self.assertEqual(self.bound_host({"PORT": "1"}), "0.0.0.0")
+
+    def test_bind_address_is_used(self):
+        self.assertEqual(self.bound_host({"PORT": "1", "BIND_ADDRESS": "127.0.0.1"}), "127.0.0.1")
 
 
 if __name__ == "__main__":

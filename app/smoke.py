@@ -1,6 +1,7 @@
 """Smoke test: python -m app.smoke
 
-Starts the service the way it is normally started (python -m app) on a free local port, calls
+Starts the service the way it is normally started (python -m app) on a free port, listening on
+127.0.0.1 only, calls
 GET /healthz and GET /items, and stops the service again. Prints "smoke test ok" and exits 0
 when both calls answer 200; otherwise prints what went wrong and exits 1.
 """
@@ -86,7 +87,7 @@ def run(command=None, startup_timeout=STARTUP_TIMEOUT, out=None):
     out = out or sys.stdout
     command = command or [sys.executable, "-m", "app"]
     port = free_port()
-    env = dict(os.environ, PORT=str(port))
+    env = dict(os.environ, PORT=str(port), BIND_ADDRESS=HOST)
     with tempfile.TemporaryFile() as log:
         try:
             proc = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log,  # nosec B603: fixed argument list, no shell

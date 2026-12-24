@@ -1,6 +1,7 @@
 """Runs the service: python -m app
 
 PORT                port to listen on (default 8080)
+BIND_ADDRESS        address to listen on (default 0.0.0.0, every interface)
 INVENTORY_API_KEY   key that POST /items must present; unset means read-only
 """
 
@@ -17,7 +18,8 @@ SEED = (
 
 def main():
     port = int(os.environ.get("PORT", "8080"))
-    server = make_server("0.0.0.0", port, Inventory(SEED), os.environ.get("INVENTORY_API_KEY"))  # nosec B104: a container listens on all interfaces
+    host = os.environ.get("BIND_ADDRESS") or "0.0.0.0"  # nosec B104: a container listens on all interfaces
+    server = make_server(host, port, Inventory(SEED), os.environ.get("INVENTORY_API_KEY"))
     print("listening on port %d" % port, flush=True)
     server.serve_forever()
 
