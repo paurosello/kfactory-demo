@@ -1,8 +1,7 @@
 """Smoke test: python -m app.smoke
 
-Starts the service the way it is normally started (python -m app) on a free port, listening on
-127.0.0.1 only, calls
-GET /healthz and GET /items, and stops the service again. Prints "smoke test ok" and exits 0
+Starts the service through its normal entry point (what python -m app runs) on a free port,
+listening on 127.0.0.1 only, calls GET /healthz and GET /items, and stops the service again. Prints "smoke test ok" and exits 0
 when both calls answer 200; otherwise prints what went wrong and exits 1.
 """
 
@@ -20,6 +19,16 @@ STARTUP_TIMEOUT = 15.0
 REQUEST_TIMEOUT = 5.0
 STOP_TIMEOUT = 5.0
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Starts the service through its normal entry point (app.__main__.main), so an import or startup
+# failure shows up, but makes it listen on 127.0.0.1 instead of every interface. Only smoke runs
+# do this: python -m app itself is unchanged.
+LOOPBACK_SERVICE = (
+    "import app.__main__ as entry\n"
+    "make_server = entry.make_server\n"
+    "entry.make_server = lambda host, *args, **kwargs: make_server(%r, *args, **kwargs)\n"
+    "entry.main()\n" % HOST
+)
 
 
 class SmokeFailure(Exception):
@@ -83,11 +92,14 @@ def stop(proc):
 
 
 def run(command=None, startup_timeout=STARTUP_TIMEOUT, out=None):
-    """Runs the smoke test and returns the exit code. command defaults to python -m app."""
+    """Runs the smoke test and returns the exit code.
+
+    command defaults to the service's normal entry point, listening on 127.0.0.1 only.
+    """
     out = out or sys.stdout
-    command = command or [sys.executable, "-m", "app"]
+    command = command or [sys.executable, "-c", LOOPBACK_SERVICE]
     port = free_port()
-    env = dict(os.environ, PORT=str(port), BIND_ADDRESS=HOST)
+    env = dict(os.environ, PORT=str(port))
     with tempfile.TemporaryFile() as log:
         try:
             proc = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log,  # nosec B603: fixed argument list, no shell

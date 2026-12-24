@@ -132,8 +132,8 @@ def tcp_listeners(port):
     return found
 
 
-class BindAddressTest(unittest.TestCase):
-    """python -m app keeps listening on every interface unless BIND_ADDRESS is set."""
+class EntryPointTest(unittest.TestCase):
+    """python -m app keeps listening on every interface; only smoke runs use loopback."""
 
     def bound_host(self, env):
         with mock.patch.dict(os.environ, env, clear=True), \
@@ -145,8 +145,15 @@ class BindAddressTest(unittest.TestCase):
     def test_default_is_every_interface(self):
         self.assertEqual(self.bound_host({"PORT": "1"}), "0.0.0.0")
 
-    def test_bind_address_is_used(self):
-        self.assertEqual(self.bound_host({"PORT": "1", "BIND_ADDRESS": "127.0.0.1"}), "127.0.0.1")
+    def test_bind_address_variable_is_ignored(self):
+        self.assertEqual(self.bound_host({"PORT": "1", "BIND_ADDRESS": "127.0.0.1"}), "0.0.0.0")
+
+    def test_smoke_run_does_not_change_service_environment(self):
+        with mock.patch.object(smoke.subprocess, "Popen", side_effect=OSError("stop")) as popen:
+            code = smoke.run(out=io.StringIO())
+        self.assertEqual(code, 1)
+        env = popen.call_args.kwargs["env"]
+        self.assertEqual(set(env) - set(os.environ), {"PORT"})
 
 
 if __name__ == "__main__":
