@@ -1,5 +1,6 @@
 """Runs the real server on 127.0.0.1 with an ephemeral port; no other network."""
 
+import hashlib
 import http.client
 import json
 import threading
@@ -74,6 +75,56 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/items", "{not json", headers)[0], 400)
         self.assertEqual(self.request("POST", "/items", "x" * (MAX_BODY + 1), headers)[0], 413)
         self.assertEqual(self.request("POST", "/other", "{}", headers)[0], 404)
+
+    def raw(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            resp = conn.getresponse()
+            return resp.status, resp.getheader("ETag"), resp.read()
+        finally:
+            conn.close()
+
+    def items_etag(self):
+        status, etag, _ = self.raw("GET", "/items")
+        self.assertEqual(status, 200)
+        return etag
+
+    def test_list_etag_is_quoted_md5_of_body(self):
+        status, etag, body = self.raw("GET", "/items")
+        self.assertEqual(status, 200)
+        self.assertEqual(etag, '"%s"' % hashlib.md5(body).hexdigest())
+        self.assertRegex(etag, r'^"[0-9a-f]{32}"$')
+
+    def test_list_etag_stable_without_changes(self):
+        self.assertEqual(self.items_etag(), self.items_etag())
+
+    def test_list_etag_changes_after_create(self):
+        before = self.items_etag()
+        self.assertEqual(self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": 5})[0], 201)
+        self.assertNotEqual(self.items_etag(), before)
+
+    def test_list_etag_changes_after_replace(self):
+        before = self.items_etag()
+        self.assertEqual(self.post({"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 4, "notes": "**zinc**"})[0], 200)
+        self.assertNotEqual(self.items_etag(), before)
+
+    def test_other_routes_have_no_etag(self):
+        headers = {"X-Api-Key": KEY, "Content-Type": "application/json"}
+        cases = [
+            ("GET", "/healthz", None, {}),
+            ("GET", "/items/BOLT-M6", None, {}),
+            ("GET", "/items/NOPE", None, {}),
+            ("GET", "/other", None, {}),
+            ("POST", "/items", json.dumps({"sku": "A1", "name": "a", "quantity": 1}), headers),
+            ("POST", "/items", json.dumps({"sku": "A1", "name": "a", "quantity": 2}), headers),
+            ("POST", "/items", "{not json", headers),
+            ("POST", "/items", "{}", {}),
+            ("POST", "/other", "{}", headers),
+        ]
+        for method, path, body, hdrs in cases:
+            with self.subTest(method=method, path=path, body=body):
+                self.assertIsNone(self.raw(method, path, body, hdrs)[1])
 
 
 if __name__ == "__main__":

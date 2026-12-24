@@ -1,11 +1,12 @@
 """HTTP API on the standard library's http.server.
 
 GET  /healthz         liveness and readiness
-GET  /items           every item, sorted by sku
+GET  /items           every item, sorted by sku, with an ETag (quoted MD5 of the body)
 GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
 POST /items           create or replace an item; needs the X-Api-Key header
 """
 
+import hashlib
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -20,11 +21,15 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "inventory"
     sys_version = ""
 
-    def _send(self, status, payload):
+    def _send(self, status, payload, etag=False):
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        if etag:
+            # Change detection, not security: the value must match md5sum of the body.
+            digest = hashlib.md5(body, usedforsecurity=False).hexdigest()
+            self.send_header("ETag", '"%s"' % digest)
         self.end_headers()
         self.wfile.write(body)
 
@@ -37,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            return self._send(200, {"items": inventory.list()}, etag=True)
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
