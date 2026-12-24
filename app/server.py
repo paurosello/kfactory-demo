@@ -1,12 +1,13 @@
 """HTTP API on the standard library's http.server.
 
 GET  /healthz         liveness and readiness
-GET  /items           every item, sorted by sku
+GET  /items           every item, sorted by sku; ?sort=quantity sorts by quantity, then sku
 GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
 POST /items           create or replace an item; needs the X-Api-Key header
 """
 
 import json
+from urllib.parse import parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from app.auth import write_allowed
@@ -32,12 +33,18 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, {"error": message})
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
         inventory = self.server.inventory
         if path == "/healthz":
             return self._send(200, {"status": "ok"})
         if path == "/items":
-            return self._send(200, {"items": inventory.list()})
+            sort = parse_qs(query, keep_blank_values=True).get("sort")
+            if sort is None:
+                return self._send(200, {"items": inventory.list()})
+            if sort != ["quantity"]:
+                return self._error(400, "sort must be 'quantity'")
+            items = sorted(inventory.list(), key=lambda item: (item["quantity"], item["sku"]))
+            return self._send(200, {"items": items})
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
