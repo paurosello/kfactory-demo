@@ -27,6 +27,8 @@ def validate(data):
     name = data.get("name")
     if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
         raise ValidationError("name must be a non-empty string of at most %d characters" % MAX_NAME)
+    if "\n" in name.strip() or "\r" in name.strip():
+        raise ValidationError("name must be a single line")
 
     quantity = data.get("quantity")
     if not isinstance(quantity, int) or quantity < 0:
