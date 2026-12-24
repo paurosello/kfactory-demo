@@ -55,6 +55,14 @@ class Inventory:
             item = self._items.get(sku)
             return dict(item) if item is not None else None
 
+    def summary(self):
+        """Returns the number of items and the sum of their quantities."""
+        with self._lock:
+            return {
+                "items": len(self._items),
+                "total_quantity": sum(item["quantity"] for item in self._items.values()),
+            }
+
     def put(self, data):
         """Validates and stores an item. Returns (item, created)."""
         item = validate(data)

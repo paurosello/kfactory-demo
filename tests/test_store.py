@@ -46,6 +46,13 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual([i["sku"] for i in inv.list()], ["A1", "BOLT-M6"])
         self.assertIsNone(inv.get("NOPE"))
 
+    def test_summary(self):
+        self.assertEqual(Inventory().summary(), {"items": 0, "total_quantity": 0})
+        inv = Inventory([GOOD, {"sku": "A1", "name": "Washer", "quantity": 7}])
+        self.assertEqual(inv.summary(), {"items": 2, "total_quantity": 10})
+        inv.put(dict(GOOD, quantity=10))
+        self.assertEqual(inv.summary(), {"items": 2, "total_quantity": 17})
+
     def test_returned_items_are_copies(self):
         inv = Inventory([GOOD])
         inv.get("BOLT-M6")["quantity"] = 99
