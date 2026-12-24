@@ -92,6 +92,14 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(location, "/items/WASHER-M6")
         self.assertEqual(body, {"sku": "WASHER-M6", "name": "Washer", "quantity": 9, "notes": ""})
 
+    def test_post_create_location_encodes_trailing_newline(self):
+        # The SKU pattern's "$" accepts a final newline; it must not reach the header raw.
+        payload = {"sku": "Q\n", "name": "Name", "quantity": 0, "notes": ""}
+        status, location, body = self.raw_post(payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(location, "/items/Q%0A")
+        self.assertEqual(body, payload)
+
     def test_post_replace_has_no_location(self):
         status, location, body = self.raw_post({"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 7})
         self.assertEqual(status, 200)

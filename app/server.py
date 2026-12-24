@@ -8,6 +8,7 @@ POST /items           create or replace an item; needs the X-Api-Key header
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import quote
 
 from app.auth import write_allowed
 from app.render import notes_html
@@ -68,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValidationError as err:
             return self._error(400, str(err))
         if created:
-            return self._send(201, item, {"Location": "/items/" + item["sku"]})
+            return self._send(201, item, {"Location": "/items/" + quote(item["sku"], safe="")})
         return self._send(200, item)
 
 
