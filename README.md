@@ -42,65 +42,33 @@ The chart in `deploy/` needs `image.tag`; `host` adds an HTTPRoute on the Gatewa
 
 ## Trying the factory
 
-The spec gate asks for missing details or records acceptance criteria before the author
-starts. The verifier writes and runs its own tests of each passing head, and the security
-and docs reviewers check it.
-Follow the [live acceptance guide](docs/live-acceptance.md) in a disposable installation.
-The [sample dependency issue](docs/sample-issues.md) is historical. The repository already
-pins `markdown==3.8.1`.
+A person adds the `kfactory` label to an issue, and the factory takes it from there:
+
+1. The **spec gate** asks for missing details, or writes the acceptance criteria on the issue.
+2. The **author** builds the change and opens a draft pull request.
+3. The **router** rates how risky the change is, and the checks run.
+4. The **acceptance tester** writes and runs its own tests of the change, and the **security**
+   reviewer looks for security problems. When a check fails or a reviewer asks for changes, the
+   author gets another round, up to three in total.
+5. The factory posts its proof and decision on the pull request and asks a person to review it.
+
+A person makes the merge. The stages, limits and required checks are in
+[`.kfactory/factory.yaml`](.kfactory/factory.yaml), and each role's instructions are in
+[`.kfactory/roles/`](.kfactory/roles/).
 
 ## Settings a person must configure on GitHub
 
-Before the first push, replace the placeholders: `image.repository` in `deploy/values.yaml`
-(`ghcr.io/<owner>/<repo>`, lowercase; previews pull from it) and `@OWNER/maintainers` in
-`CODEOWNERS`.
+In a copy of this repository, first replace `image.repository` in `deploy/values.yaml` with
+`ghcr.io/<owner>/<repo>` in lowercase, and the owner in `CODEOWNERS`.
 
 Branch protection (or a ruleset) on `main`:
 
 - Require a pull request before merging, with **1 approval**.
-- **Require review from Code Owners** (see `CODEOWNERS`; replace the placeholder owner first).
-- Require status checks to pass: **`ci`**, **`security-scan`**, **`kfactory/gate`**.
-  `ci` and `security-scan` appear in the list after the workflow has run once.
-  `kfactory/gate` is set by the factory once its reviews and checks are in. It stays red when the
-  factory hands over a change it could not get to pass (the round limit): merging that needs the
-  author to push again or an administrator to bypass the check.
+- **Require review from Code Owners** (see `CODEOWNERS`).
+- Require status checks to pass: **`tests`** and **`security-scan`**, which the factory also waits
+  for, and **`ci`**, which covers the image build. They appear in the list after the workflow has
+  run once.
 - Allow GitHub Actions to create packages: the workflow pushes with its own `GITHUB_TOKEN`.
-  Make the package public so the preview cluster needs no pull secret.
 
-Also create the labels `kfactory`, `kfactory:needs-info`, `kfactory:ready`,
-`kfactory:needs-human` and `preview`.
-
-## What has been checked
-
-Unit tests run locally (17 tests). `helm lint` and `helm template` run locally. Bandit 1.9.4 and
-pip-audit 2.10.1 were run locally against this tree. The workflows, the image build, kube-linter
-and TruffleHog have not run: they run for the first time when this repository is on GitHub.
-
-Not verified until then:
-
-- That the check runs are named exactly `ci` and `security-scan` in the branch protection list
-  (GitHub names a check run after the job's `name:`; there is no matrix to add a suffix).
-- That kube-linter 0.8.3's default checks pass on the rendered chart (the chart was written
-  against its list of default checks, but kube-linter was not run locally).
-- The Docker image build (no Docker was used here).
-
-## Sources read
-
-Pinned versions are the latest on each project's releases page on 14 December 2026.
-
-- GitHub: issue forms syntax and form schema; workflow syntax for `jobs.<id>.name` and
-  `jobs.<id>.needs`; troubleshooting required status checks (skipped jobs report success).
-- READMEs and `action.yml` at the pinned tag of: actions/checkout v7.0.1, actions/setup-python
-  v7.1.0, docker/login-action v4.8.0, docker/setup-buildx-action v4.4.1,
-  docker/build-push-action v7.4.0, docker/metadata-action v6.2.0, trufflesecurity/trufflehog
-  v3.100.1, stackrox/kube-linter-action v1.0.7 (kube-linter v0.8.3 and its generated list of
-  checks), azure/setup-helm v5.1.0 (Helm v4.3.3).
-- Read and not used: PyCQA/bandit-action v1.0.1 ends its scan with `|| true` and only uploads
-  SARIF, so it never fails the job; pypa/gh-action-pip-audit v1.1.0 installs pip-audit
-  `~= 2.0`, not a fixed version. Both tools run from PyPI instead, pinned: Bandit 1.9.4 and
-  pip-audit 2.10.1.
-- Python-Markdown release notes (3.0 for escaping raw HTML; 3.8 and 3.8.1).
-- The advisory for the pinned dependency: see `docs/sample-issues.md`.
-
-Actions are pinned by exact version tag, not by commit sha. Tags can be moved by their owners;
-pinning by sha is the stricter option and was not done here.
+Also create the labels `kfactory`, `kfactory:needs-info`, `kfactory:ready` and
+`kfactory:needs-human`.
