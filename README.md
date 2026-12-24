@@ -7,11 +7,13 @@ each item's notes to HTML).
 | Method and path | What it does |
 |---|---|
 | `GET /healthz` | `{"status": "ok"}` |
-| `GET /items` | every item, sorted by sku |
-| `GET /items/<sku>` | one item, with `notes_html` rendered from its Markdown `notes` |
+| `GET /items` | every item, sorted by sku, each with `low_stock` |
+| `GET /items/<sku>` | one item, with `notes_html` rendered from its Markdown `notes`, and `low_stock` |
 | `POST /items` | create (201) or replace (200) an item; needs the `X-Api-Key` header |
 
 Item: `{"sku": "BOLT-M6", "name": "Hex bolt M6x20", "quantity": 240, "notes": "Markdown"}`.
+`GET /items` and `GET /items/<sku>` also return a read-only boolean `low_stock`, true when
+`quantity` is below 50 (the same fixed threshold for every item). `POST /items` does not accept it.
 Writes are refused unless `INVENTORY_API_KEY` is set.
 
 ## Run and test

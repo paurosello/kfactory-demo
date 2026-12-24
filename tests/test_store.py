@@ -1,6 +1,6 @@
 import unittest
 
-from app.store import Inventory, ValidationError, validate
+from app.store import Inventory, ValidationError, is_low_stock, validate
 
 GOOD = {"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 3, "notes": "x"}
 
@@ -51,6 +51,18 @@ class InventoryTest(unittest.TestCase):
         inv.get("BOLT-M6")["quantity"] = 99
         inv.list()[0]["quantity"] = 99
         self.assertEqual(inv.get("BOLT-M6")["quantity"], 3)
+
+
+class LowStockTest(unittest.TestCase):
+    def test_threshold(self):
+        self.assertTrue(is_low_stock(49))
+        self.assertFalse(is_low_stock(50))
+        self.assertTrue(is_low_stock(0))
+
+    def test_low_stock_is_not_accepted_as_input(self):
+        with self.assertRaises(ValidationError) as ctx:
+            validate(dict(GOOD, low_stock=False))
+        self.assertEqual(str(ctx.exception), "unknown fields: low_stock")
 
 
 if __name__ == "__main__":

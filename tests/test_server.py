@@ -75,6 +75,33 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/items", "x" * (MAX_BODY + 1), headers)[0], 413)
         self.assertEqual(self.request("POST", "/other", "{}", headers)[0], 404)
 
+    def test_low_stock_in_get_responses(self):
+        for sku, quantity, low in [("Q49", 49, True), ("Q50", 50, False), ("Q0", 0, True)]:
+            self.server.inventory.put({"sku": sku, "name": "n", "quantity": quantity})
+            with self.subTest(sku=sku):
+                status, body = self.request("GET", "/items/" + sku)
+                self.assertEqual(status, 200)
+                self.assertIs(body["low_stock"], low)
+                self.assertIn("notes_html", body)
+        status, body = self.request("GET", "/items")
+        self.assertEqual(status, 200)
+        flags = {i["sku"]: i["low_stock"] for i in body["items"]}
+        self.assertEqual(flags, {"BOLT-M6": True, "Q0": True, "Q49": True, "Q50": False})
+        for item in body["items"]:
+            self.assertEqual(set(item), {"sku", "name", "quantity", "notes", "low_stock"})
+
+    def test_post_rejects_low_stock_and_omits_it(self):
+        status, body = self.post({"sku": "A1", "name": "a", "quantity": 1, "low_stock": False})
+        self.assertEqual((status, body), (400, {"error": "unknown fields: low_stock"}))
+        self.assertIsNone(self.server.inventory.get("A1"))
+        status, body = self.post({"sku": "A1", "name": "a", "quantity": 1})
+        self.assertEqual(status, 201)
+        self.assertEqual(body, {"sku": "A1", "name": "a", "quantity": 1, "notes": ""})
+        status, body = self.post({"sku": "A1", "name": "a", "quantity": 60})
+        self.assertEqual(status, 200)
+        self.assertNotIn("low_stock", body)
+        self.assertNotIn("low_stock", self.server.inventory.get("A1"))
+
 
 if __name__ == "__main__":
     unittest.main()

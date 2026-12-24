@@ -6,6 +6,7 @@ import threading
 SKU_PATTERN = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,31}$")
 MAX_NAME = 100
 MAX_NOTES = 2000
+LOW_STOCK_BELOW = 50  # fixed for every item; not settable through the API
 
 
 class ValidationError(ValueError):
@@ -37,6 +38,11 @@ def validate(data):
         raise ValidationError("notes must be a string of at most %d characters" % MAX_NOTES)
 
     return {"sku": sku, "name": name.strip(), "quantity": quantity, "notes": notes}
+
+
+def is_low_stock(quantity):
+    """True when quantity is below LOW_STOCK_BELOW."""
+    return quantity < LOW_STOCK_BELOW
 
 
 class Inventory:
