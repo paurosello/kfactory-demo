@@ -134,6 +134,12 @@ class PagingTest(unittest.TestCase):
         for value in ["0", "101", "-1", "abc", "", "+2", "%2B2", "2.5", "%202", "2%20", "%D9%A2", "1e1", "0x2"]:
             self.assert_bad("limit=" + value)
         self.assert_bad("limit")
+        self.assert_bad("limit=" + "9" * 5000)
+        self.assert_bad("limit=" + "0" * 5000)
+
+    def test_limit_with_leading_zeros(self):
+        self.assertEqual(self.page("limit=" + "0" * 5000 + "2"), (self.all_skus[0:2], "/items?limit=2&offset=2"))
+        self.assertEqual(self.page("limit=002&offset=02"), (self.all_skus[2:4], "/items?limit=2&offset=4"))
 
     def test_bad_offset(self):
         for value in ["-1", "abc", "", "+2", "%2B2", "2.5", "%202", "%D9%A2", "1e1"]:
@@ -153,6 +159,8 @@ class PagingTest(unittest.TestCase):
         self.assertEqual(self.request("GET", "/items?limit=2&offset=-1"),
                          (400, {"error": "offset must be a whole number, 0 or more"}))
         self.assertEqual(self.request("GET", "/items?offset=2"), (400, {"error": "offset needs limit"}))
+        self.assertEqual(self.request("GET", "/items?limit=" + "9" * 5000),
+                         (400, {"error": "limit must be a whole number from 1 to 100"}))
         self.assertEqual(self.request("GET", "/items?limit=2&limit=3"),
                          (400, {"error": "limit must be given at most once"}))
 

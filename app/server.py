@@ -35,6 +35,20 @@ def _single(params, name):
     return values[0]
 
 
+def _whole_number(text):
+    """Returns the value of a string of ASCII digits, or None if it is not one.
+
+    Leading zeros are ignored, and values of more than 18 significant digits come back as
+    MAX_OFFSET, so int() never sees a string long enough to hit its digit limit.
+    """
+    if not DIGITS.fullmatch(text):
+        return None
+    significant = text.lstrip("0")
+    if len(significant) > 18:
+        return MAX_OFFSET
+    return int(significant or "0")
+
+
 def page_params(query):
     """Returns (limit, offset) from a GET /items query string; limit is None for no paging."""
     params = parse_qs(query, keep_blank_values=True)
@@ -44,14 +58,15 @@ def page_params(query):
         if offset is not None:
             raise QueryError("offset needs limit")
         return None, 0
-    if not DIGITS.fullmatch(limit) or not 1 <= int(limit) <= MAX_LIMIT:
+    limit = _whole_number(limit)
+    if limit is None or not 1 <= limit <= MAX_LIMIT:
         raise QueryError("limit must be a whole number from 1 to %d" % MAX_LIMIT)
     if offset is None:
-        return int(limit), 0
-    if not DIGITS.fullmatch(offset):
+        return limit, 0
+    offset = _whole_number(offset)
+    if offset is None:
         raise QueryError("offset must be a whole number, 0 or more")
-    # Any offset this long is past the end of the list; clamping it keeps int() within its limits.
-    return int(limit), int(offset[-19:]) if len(offset.lstrip("0")) <= 18 else MAX_OFFSET
+    return limit, offset
 
 
 class Handler(BaseHTTPRequestHandler):
