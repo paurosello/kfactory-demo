@@ -75,6 +75,45 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/items", "x" * (MAX_BODY + 1), headers)[0], 413)
         self.assertEqual(self.request("POST", "/other", "{}", headers)[0], 404)
 
+    def raw_post(self, payload, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
+        try:
+            all_headers = {"Content-Type": "application/json", "X-Api-Key": KEY}
+            all_headers.update(headers or {})
+            conn.request("POST", "/items", payload if isinstance(payload, str) else json.dumps(payload), all_headers)
+            resp = conn.getresponse()
+            return resp.status, resp.getheader("Location"), json.loads(resp.read())
+        finally:
+            conn.close()
+
+    def test_post_create_sends_location(self):
+        status, location, body = self.raw_post({"sku": "WASHER-M6", "name": "Washer", "quantity": 9})
+        self.assertEqual(status, 201)
+        self.assertEqual(location, "/items/WASHER-M6")
+        self.assertEqual(body, {"sku": "WASHER-M6", "name": "Washer", "quantity": 9, "notes": ""})
+
+    def test_post_create_location_encodes_trailing_newline(self):
+        # The SKU pattern's "$" accepts a final newline; it must not reach the header raw.
+        payload = {"sku": "Q\n", "name": "Name", "quantity": 0, "notes": ""}
+        status, location, body = self.raw_post(payload)
+        self.assertEqual(status, 201)
+        self.assertEqual(location, "/items/Q%0A")
+        self.assertEqual(body, payload)
+
+    def test_post_replace_has_no_location(self):
+        status, location, body = self.raw_post({"sku": "BOLT-M6", "name": "Hex bolt", "quantity": 7})
+        self.assertEqual(status, 200)
+        self.assertIsNone(location)
+        self.assertEqual(body["quantity"], 7)
+
+    def test_post_refused_has_no_location(self):
+        status, location, _ = self.raw_post({"sku": "A1", "name": "a", "quantity": -1})
+        self.assertEqual((status, location), (400, None))
+        status, location, _ = self.raw_post("{not json")
+        self.assertEqual((status, location), (400, None))
+        status, location, _ = self.raw_post({"sku": "A1", "name": "a", "quantity": 1}, {"X-Api-Key": "wrong"})
+        self.assertEqual((status, location), (403, None))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ POST /items           create or replace an item; needs the X-Api-Key header
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import quote
 
 from app.auth import write_allowed
 from app.render import notes_html
@@ -20,11 +21,13 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "inventory"
     sys_version = ""
 
-    def _send(self, status, payload):
+    def _send(self, status, payload, headers=None):
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -65,7 +68,9 @@ class Handler(BaseHTTPRequestHandler):
             item, created = self.server.inventory.put(data)
         except ValidationError as err:
             return self._error(400, str(err))
-        return self._send(201 if created else 200, item)
+        if created:
+            return self._send(201, item, {"Location": "/items/" + quote(item["sku"], safe="")})
+        return self._send(200, item)
 
 
 def make_server(host, port, inventory, api_key):
