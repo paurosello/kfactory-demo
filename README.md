@@ -8,6 +8,7 @@ each item's notes to HTML).
 |---|---|
 | `GET /healthz` | `{"status": "ok"}` |
 | `GET /items` | every item, sorted by sku |
+| `GET /items/summary` | `{"items": <count>, "total_quantity": <sum of quantities>}` |
 | `GET /items/<sku>` | one item, with `notes_html` rendered from its Markdown `notes` |
 | `POST /items` | create (201) or replace (200) an item; needs the `X-Api-Key` header |
 

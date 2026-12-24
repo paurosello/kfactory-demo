@@ -63,6 +63,23 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((status, body["quantity"]), (200, 6))
         self.assertEqual(self.request("GET", "/items/NUT-M6")[1]["quantity"], 6)
 
+    def test_summary_seeded(self):
+        from app.__main__ import SEED
+
+        self.server.inventory = Inventory(SEED)
+        self.assertEqual(self.request("GET", "/items/summary"), (200, {"items": 2, "total_quantity": 740}))
+
+    def test_summary_empty(self):
+        self.server.inventory = Inventory()
+        self.assertEqual(self.request("GET", "/items/summary"), (200, {"items": 0, "total_quantity": 0}))
+
+    def test_summary_after_create_and_replace(self):
+        self.assertEqual(self.request("GET", "/items/summary"), (200, {"items": 1, "total_quantity": 3}))
+        self.assertEqual(self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": 5})[0], 201)
+        self.assertEqual(self.request("GET", "/items/summary"), (200, {"items": 2, "total_quantity": 8}))
+        self.assertEqual(self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": 10})[0], 200)
+        self.assertEqual(self.request("GET", "/items/summary"), (200, {"items": 2, "total_quantity": 13}))
+
     def test_post_needs_key(self):
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": 1}, key=None)[0], 403)
         self.assertEqual(self.post({"sku": "A1", "name": "a", "quantity": 1}, key="wrong")[0], 403)

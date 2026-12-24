@@ -2,6 +2,7 @@
 
 GET  /healthz         liveness and readiness
 GET  /items           every item, sorted by sku
+GET  /items/summary  {"items": <count>, "total_quantity": <sum of quantities>}
 GET  /items/<sku>     one item, with its notes rendered to HTML as notes_html
 POST /items           create or replace an item; needs the X-Api-Key header
 """
@@ -38,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"status": "ok"})
         if path == "/items":
             return self._send(200, {"items": inventory.list()})
+        if path == "/items/summary":
+            return self._send(200, inventory.summary())
         if path.startswith("/items/"):
             item = inventory.get(path[len("/items/"):])
             if item is None:
