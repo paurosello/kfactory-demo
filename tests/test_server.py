@@ -46,6 +46,40 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([i["sku"] for i in body["items"]], ["BOLT-M6"])
 
+    def add_items(self):
+        self.post({"sku": "WASHER-M6", "name": "Washer", "quantity": 1})
+        self.post({"sku": "NUT-M6", "name": "Hex nut", "quantity": 3})
+        self.post({"sku": "ANCHOR-8", "name": "Anchor", "quantity": 10})
+
+    def test_list_sort_by_quantity(self):
+        self.add_items()
+        status, body = self.request("GET", "/items?sort=quantity")
+        self.assertEqual(status, 200)
+        self.assertEqual([(i["sku"], i["quantity"]) for i in body["items"]],
+                         [("WASHER-M6", 1), ("BOLT-M6", 3), ("NUT-M6", 3), ("ANCHOR-8", 10)])
+
+    def test_list_sort_by_quantity_ties_in_sku_order(self):
+        self.post({"sku": "AXLE-1", "name": "Axle", "quantity": 3})
+        self.post({"sku": "ZIP-1", "name": "Zip tie", "quantity": 3})
+        status, body = self.request("GET", "/items?sort=quantity")
+        self.assertEqual(status, 200)
+        self.assertEqual([i["sku"] for i in body["items"]], ["AXLE-1", "BOLT-M6", "ZIP-1"])
+
+    def test_list_sort_invalid_value(self):
+        for query in ("sort=name", "sort=", "sort", "sort=QUANTITY", "sort=quantity&sort=name"):
+            status, body = self.request("GET", "/items?" + query)
+            self.assertEqual(status, 400, query)
+            self.assertIn("error", body)
+
+    def test_list_without_sort_in_sku_order(self):
+        self.add_items()
+        expected = self.server.inventory.list()
+        status, body = self.request("GET", "/items")
+        self.assertEqual(status, 200)
+        self.assertEqual([i["sku"] for i in body["items"]], ["ANCHOR-8", "BOLT-M6", "NUT-M6", "WASHER-M6"])
+        self.assertEqual(body, {"items": expected})
+        self.assertEqual(self.request("GET", "/items?other=1"), (200, {"items": expected}))
+
     def test_get_renders_notes(self):
         status, body = self.request("GET", "/items/BOLT-M6")
         self.assertEqual(status, 200)
